@@ -158,41 +158,52 @@ The installer adds one line to your `~/.bashrc` (or the system bashrc with `--sy
 
 The goat is allowed to speak again. 🐐 *Meeeh.*
 
-## Questions people ask
+## Questions people ask the goat
 
-**Can I make it stop?**
-Put `export GOAT_QUIET=1` in your `~/.bashrc`. The goat will look at you in silence. That's worse.
+### 🙋 Can I make it stop?
 
-**Does `goat push --force` work?**
-Yes. That's the problem with it.
+🐐 Put `export GOAT_QUIET=1` in your `~/.bashrc`. I will look at you in silence. That's worse.
 
-**Does it work on my computer?**
-If it has git and bash 4.3 or newer, it should. Goats live almost anywhere:
+### 🙋 Does `goat push --force` work?
 
-- **Linux:** yes, this is its natural habitat.
-- **Mac:** install a newer bash first. The built-in one is older than some goats.
-- **zsh, fish and other shells:** `goat` works, but the goat can't hear you type `git` there yet.
+🐐 Yes. That's the problem with it.
 
-Something broken? Open an issue, and please describe the goat's face. Pull requests are welcome too.
+### 🙋 Does it work on my computer?
 
-**I already have another tool called `goat`.**
-There are several. The installer will find it, stop and change nothing. Two goats, one bridge.
+🐐 If it has git and bash 4.3 or newer, it should. I live almost anywhere:
 
-**Is there AI in it?**
-No. It's about 150 lines of bash and a list of jokes. Like most things.
+- **Linux:** yes, this is my natural habitat.
+- **Mac:** install a newer bash first. The built-in one is older than my grandfather.
+- **zsh, fish and other shells:** `goat` works, but I can't hear you type `git` there yet.
 
-**Should I use this at work?**
-We do.
+### 🙋 Something is broken. What do I do?
+
+🐐 It wasn't me. Open an issue, and please describe my face when it happened. Pull requests are welcome too.
+
+### 🙋 I already have another tool called `goat`. What now?
+
+🐐 There are several of us. The installer will find it, stop and change nothing. Two goats, one bridge.
+
+### 🙋 Is there AI in it?
+
+🐐 No. I'm about 150 lines of bash and a list of jokes. Like most things.
+
+### 🙋 Should I use this at work?
+
+🐐 They do. Nobody has been fired yet.
 
 ## Reviews
 
 > ⭐⭐⭐⭐⭐ Ate the manual. Would eat again.
+> 
 > — *A goat*
 
 > ⭐ Not enough sheep.
+> 
 > — *A sheep*
 
 > ⭐⭐⭐⭐⭐ He typed "goat" 5,000 times. He doesn't call anymore, but he's so proud.
+> 
 > — *Somebody's mother, also a goat*
 
 ## Tests
