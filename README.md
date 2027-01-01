@@ -1,0 +1,110 @@
+# 🐐 git-to-goat
+
+**Replace git with goat.** Same commands, more attitude: 9 moods, 11 ranks, zero commits lost.
+
+```text
+$ goat commit -m "Fix login"
+🐐 goat · Chewed, swallowed, saved
+[main 4f1c2ab] Fix login
+
+$ git status
+🐐 Psst. It's `goat status` now.
+On branch main
+nothing to commit, working tree clean
+```
+
+`goat` runs the real git with exactly the same options. If you type `git` out of habit, it still works, but the goat has something to say about it.
+
+## Install
+
+You need Linux, git and bash 4.2 or newer.
+
+```bash
+git clone https://github.com/eyaln0/git-to-goat.git
+cd git-to-goat
+./install.sh
+```
+
+Open a new terminal and type `goat status`. That was your last `git` command. Probably.
+
+| Command | What it does |
+|---|---|
+| `./install.sh` | Installs it only for you, no root needed |
+| `sudo ./install.sh --system` | Installs it for every user on the computer |
+| `./install.sh --no-reminder` | Only the `goat` command; a typed `git` stays silent |
+| `./install.sh --uninstall` | Removes it (add `--system` if you installed it that way) |
+
+## The moods
+
+The more you type `git` in one day, the less polite the goat gets. It forgives you every morning.
+
+| `git` typed today | The goat is |
+|---|---|
+| 1 | Polite |
+| 2–3 | Pretending not to hear |
+| 4–6 | Suspicious |
+| 7–10 | Hungry |
+| 11–15 | Hurt |
+| 16–20 | Stubborn |
+| 21–30 | Dramatic |
+| 31–45 | Official |
+| 46+ | At peace |
+
+Some commands have their own jokes. Try `git blame`.
+
+## The ranks
+
+Every `goat` command you type counts. At about 20 commands a day, the top takes a year.
+
+<details>
+<summary>Show all 11 ranks (spoilers)</summary>
+
+| `goat` commands | Rank |
+|---|---|
+| 1 | Newborn Kid |
+| 25 | Goatling |
+| 100 | Pygmy Goat |
+| 250 | Fainting Goat |
+| 500 | Tree Goat |
+| 900 | Alpine Goat |
+| 1,400 | Mountain Goat |
+| 2,000 | Ibex |
+| 2,800 | Markhor |
+| 3,800 | Capricorn |
+| 5,000 | **G.O.A.T.** |
+
+Every further 5,000 commands add a ⭐.
+
+</details>
+
+## Is it safe?
+
+- **Your git is not changed.** goat only calls it.
+- **Scripts, cron jobs, pipes and editors** get plain git with no goat lines.
+- **Exit codes and options** pass through unchanged.
+- **Nothing is sent anywhere.** Two small counters live in `~/.goat`.
+- **Root** sees no reminder and collects no ranks. Root has enough problems.
+
+The installer adds one line to your `~/.bashrc` (or the system bashrc with `--system`), keeps a copy of the file next to it, and removes the line again on uninstall.
+
+Need some quiet? Put `export GOAT_QUIET=1` in your `~/.bashrc`.
+
+## Good to know
+
+- Tested on Debian 11 with bash 5.1. Other Linux systems should work; please open an issue if yours doesn't.
+- On a Mac, the built-in bash is too old and zsh is not supported yet. Pull requests are welcome.
+- Other tools are also called `goat`. If you have one, the installer stops and changes nothing.
+
+## Tests
+
+```bash
+bash test/test.sh
+```
+
+The tests run in a temporary home folder and need the `script` command (package `util-linux` or `bsdutils`).
+
+## License
+
+[MIT](LICENSE). Made by Eyal for MindCRM 🐐
+
+This is a joke project, not connected to the Git project. We love git. The goat doesn't.
