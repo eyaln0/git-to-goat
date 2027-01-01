@@ -1,3 +1,5 @@
+![A white goat with round glasses stands on a mountain of keyboards and screens, and chews a page of code while the sheep watch](assets/goat.webp)
+
 # 🐐 git-to-goat
 
 **Your git, but with horns.** Same commands, more attitude: 9 moods, 11 ranks, zero commits eaten. So far.
