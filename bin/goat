@@ -1,69 +1,144 @@
 #!/usr/bin/env bash
 # git-to-goat: runs git with a goat line on top. https://github.com/eyaln0/git-to-goat
 # The goat line shows only to a person in a terminal, on stderr. Turn it off: export GOAT_QUIET=1
-# Ranks: the number of goat commands is kept in ~/.goat/total and is sent nowhere.
-RANKS=(
-    "1|Newborn Kid|Welcome to the herd! (a kid is a baby goat, we checked)"
-    "25|Goatling|You can stand on your own four legs."
-    "100|Pygmy Goat|Small goat, big commits."
-    "250|Fainting Goat|You still fall over at every merge conflict."
-    "500|Tree Goat|You climb branches now. Real ones and git ones."
-    "900|Alpine Goat|The air is thinner up here. So are your diffs."
-    "1400|Mountain Goat|You rebase on a cliff and don't look down."
-    "2000|Ibex|You walk up walls. Code review can't stop you."
-    "2800|Markhor|The biggest wild goat. Even your horns have branches."
-    "3800|Capricorn|Half goat, half legend. One mountain left."
-    "5000|G.O.A.T.|Greatest Of All Time. The herd bows."
-)
-STAR_EVERY=5000
+# All the lines are in share/git-to-goat/goat.conf. Two counters in ~/.goat (total, today) are sent nowhere.
 
-# Counts this command and sets $promo when it reaches a rank. The same command counts once per 10 seconds.
-count_rank() {
-    local dir=${HOME:-}/.goat n= last= sum= now new i at name text next stars
-    [[ -n ${HOME:-} && -O $HOME && $EUID -ne 0 ]] || return
-    [ -d "$dir" ] || mkdir -m 700 "$dir" || return
-    [ -r "$dir/total" ] && read -r n last sum < "$dir/total"
-    [[ $n =~ ^[0-9]{1,9}$ ]] || n=0
-    [[ $last =~ ^[0-9]{1,12}$ ]] || last=0
-    printf -v now '%(%s)T' -1
-    new=$(printf '%s\0' "$@" | cksum); new=${new%% *}
-    [[ $new == "$sum" && $((now - 10#$last)) -lt 10 ]] && return
-    n=$((10#$n + 1))
-    printf '%s %s %s\n' "$n" "$now" "$new" > "$dir/total" || return
-    for i in "${!RANKS[@]}"; do
-        IFS='|' read -r at name text <<< "${RANKS[i]}"
-        [ "$n" -eq "$at" ] || continue
-        promo="Promoted to $name! $text"
-        if [ -n "${RANKS[i+1]:-}" ]; then
-            IFS='|' read -r at next text <<< "${RANKS[i+1]}"
-            promo+=" (next: $next at $at)"
-        fi
+# Fills RANKS, MOODS, JOKES and REPLIES with "key|text" lines. For each section the first file that has it wins.
+# The files are only read as text, never run; a line with a mistake is skipped.
+load_conf() {
+    local file line section key text
+    local -A owner=()
+    for file in "$STATE/goat.conf" /etc/git-to-goat/goat.conf "${BASH_SOURCE[0]%/*}/../share/git-to-goat/goat.conf"; do
+        [ -f "$file" ] && [ -r "$file" ] || continue
+        section=
+        while read -r line || [ -n "$line" ]; do
+            case "$line" in
+                '#'*) continue ;;
+                '['*']'*) section=${line#[}; section=${section%%]*}; continue ;;
+                ?*'|'*) split "${line%$'\r'}" ;;
+                *) continue ;;
+            esac
+            case "$section" in
+                ranks|moods)
+                    [[ $key == max ]] && key=999999999
+                    [[ $key == [1-9]* && $key != *[!0-9]* && ${#key} -le 9 ]] || continue
+                    [[ $section == moods || $text == ?*'|'?* ]] || continue ;;
+                jokes|replies) ;;
+                *) continue ;;
+            esac
+            [[ -n $key && -n $text && ${owner[$section]:=$file} == "$file" ]] || continue
+            local -n list=${section^^}
+            list+=("$key|$text")
+        done < "$file"
     done
-    if (( n > STAR_EVERY && n % STAR_EVERY == 0 )); then
-        printf -v stars '%*s' $((n / STAR_EVERY - 1)) ''
-        promo="G.O.A.T. ${stars// /⭐} That's $n goat commands. The herd bows again."
+}
+
+# Splits "key | text" into $key and $text, without the spaces around them
+split() {
+    key=${1%%|*} text=${1#*|}
+    key=${key%"${key##*[! ]}"}
+    text=${text#"${text%%[! ]*}"}
+    text=${text%"${text##*[! ]}"}
+    text=${text//[[:cntrl:]]/ }
+}
+
+# find_lines <list> <git arguments>: puts the lines for this command in $found.
+# "reset --hard" fits only when both words were typed, and wins over a plain "reset".
+find_lines() {
+    local -n list=$1
+    local entry words word best=0 args=" ${*:2} "
+    found=()
+    for entry in "${list[@]}"; do
+        read -r -a words <<< "${entry%%|*}"
+        [[ ${words[0]} == "${2:-}" ]] || continue
+        for word in "${words[@]:1}"; do [[ $args == *" $word "* ]] || continue 2; done
+        if (( ${#words[@]} > best )); then best=${#words[@]} found=(); fi
+        if (( ${#words[@]} == best )); then found+=("${entry#*|}"); fi
+    done
+}
+
+# pick <name>: a random line from $found into $say, and not the same one twice in a row when there is another
+pick() {
+    local i=$((RANDOM % ${#found[@]}))
+    if [[ $last == "$1-$i" ]]; then i=$(((i + 1) % ${#found[@]})); fi
+    id=$1-$i say=${found[i]}
+}
+
+# Sets $say for somebody who typed git: a joke about the command, or a mood by today's count
+typed_git() {
+    local day= n= last= id= today cmd=goat entry at best=0
+    printf -v today '%(%F)T' -1
+    if [ -r "$STATE/today" ]; then read -r day n last < "$STATE/today"; fi
+    [[ $day == "$today" && $n =~ ^[1-9][0-9]{0,5}$ ]] || n=0
+    n=$((n + 1))
+    if (( RANDOM % 3 == 0 )); then find_lines JOKES "$@"; fi
+    if ! { (( ${#found[@]} )) && pick "$1" && [[ $id != "$last" ]]; }; then
+        # the lowest limit that today's count still fits, or the highest one there is
+        found=()
+        for entry in "${MOODS[@]}"; do
+            at=${entry%%|*}
+            if (( best == 0 || (at >= n ? best < n || at < best : best < n && at > best) )); then best=$at found=(); fi
+            if (( at == best )); then found+=("${entry#*|}"); fi
+        done
+        pick "$best"
+    fi
+    case "${1:-}" in ''|-*|*[!a-z-]*) ;; *) cmd="goat $1" ;; esac
+    say=${say//@CMD/$cmd}
+    say=${say//@N/$n}
+    printf '%s %s %s\n' "$today" "$n" "$id" > "$STATE/today"
+}
+
+# Counts this goat command and sets $promo when it reaches a rank. The same command counts once per 10 seconds.
+count_goat() {
+    local n= last= sum= now new entry at key text next=0 next_name top=0 top_name stars
+    if [ -r "$STATE/total" ]; then read -r n last sum < "$STATE/total"; fi
+    [[ $n =~ ^[1-9][0-9]{0,8}$ ]] || n=0
+    [[ $last =~ ^[1-9][0-9]{0,11}$ ]] || last=0
+    printf -v now '%(%s)T' -1
+    new=$(cksum <<< "$*"); new=${new%% *}
+    [[ $new == "$sum" && $((now - last)) -lt 10 ]] && return
+    n=$((n + 1))
+    printf '%s %s %s\n' "$n" "$now" "$new" > "$STATE/total" || return
+    for entry in "${RANKS[@]}"; do
+        at=${entry%%|*}
+        split "${entry#*|}"
+        if (( at == n )); then promo="Promoted to $key! $text"; fi
+        if (( at > n && (next == 0 || at < next) )); then next=$at next_name=$key; fi
+        if (( at > top )); then top=$at top_name=$key; fi
+    done
+    if [ -n "$promo" ] && (( next )); then promo+=" (next: $next_name at $next)"; fi
+    if (( top >= 100 && n > top && n % top == 0 )); then
+        printf -v stars '%*s' $((n / top - 1)) ''
+        promo="$top_name ${stars// /⭐} That's $n goat commands. The herd bows again."
     fi
 }
 
+# speak <bold text> <normal text>
+speak() { printf '\033[1;38;5;141m🐐 %s\033[0;38;5;141m%s\033[0m\n' "$1" "$2" >&2; }
+
+RANKS=() MOODS=() JOKES=() REPLIES=() found=()
+say= promo=
 if [ -t 1 ] && [ -t 2 ] && [ -z "${GOAT_QUIET:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
-    promo=
-    count_rank "$@" 2>/dev/null
-    case "${1:-}" in
-        status) say="Checking on the herd" ;;
-        add) say="Into the barn" ;;
-        commit) say="Chewed, swallowed, saved" ;;
-        push) say="Climbing to the top" ;;
-        pull|fetch) say="Bringing the herd home" ;;
-        merge|rebase) say="Locking horns" ;;
-        checkout|switch|branch) say="Jumping to another rock" ;;
-        log|show|diff|blame) say="Following the hoofprints" ;;
-        stash) say="Hiding some hay for later" ;;
-        *) say="Greatest Of All Tools" ;;
-    esac
-    if [ -n "$promo" ]; then
-        printf '\033[1;38;5;141m🐐 %s\033[0m\n' "$promo" >&2
-    else
-        printf '\033[1;38;5;141m🐐 goat\033[0;38;5;141m · %s\033[0m\n' "$say" >&2
+    # root, or somebody else's home: nothing is counted
+    STATE=/dev/null/goat
+    if [[ -n ${HOME:-} && -O $HOME && $EUID -ne 0 ]]; then
+        STATE=$HOME/.goat
+        [ -d "$STATE" ] || mkdir -m 700 "$STATE" 2>/dev/null
+    fi
+    load_conf
+    if [ -z "${_GOAT_TYPED_GIT:-}" ]; then
+        count_goat "$@" 2>/dev/null
+        if [ -z "$promo" ]; then
+            find_lines REPLIES "$@"
+            (( ${#found[@]} )) || find_lines REPLIES default
+            if (( ${#found[@]} )); then say=" · ${found[RANDOM % ${#found[@]}]}"; fi
+        fi
+        speak "${promo:-goat}" "$say"
+    elif (( EUID )); then
+        typed_git "$@" 2>/dev/null
+        speak "" "$say"
     fi
 fi
+# The reminder runs git itself after the goat line, so git must not run here too
+[ -z "${_GOAT_TYPED_GIT:-}" ] || exit 0
 exec git "$@"

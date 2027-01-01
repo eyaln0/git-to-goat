@@ -20,40 +20,35 @@ done
 die() { echo "STOP: $*" >&2; exit 1; }
 ours() { [ -f "$1" ] && [ ! -L "$1" ] && head -2 "$1" | grep -q "^$MARK"; }
 
-(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 402 )) || die "bash 4.2 or newer is needed, this is $BASH_VERSION"
+(( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 403 )) || die "bash 4.3 or newer is needed, this is $BASH_VERSION"
 command -v git >/dev/null || die "git not found. A goat needs something to eat."
 
 if (( system )); then
     [ "$(id -u)" = 0 ] || die "run with sudo for --system"
-    BIN=/usr/local/bin LIB=/usr/local/lib/git-to-goat
-    if [ -f /etc/bash.bashrc ]; then RC=/etc/bash.bashrc; else RC=/etc/bashrc; fi
+    PREFIX=/usr/local RC=/etc/bash.bashrc
+    [ -f "$RC" ] || RC=/etc/bashrc
     [ -f "$RC" ] || (( ! reminder )) || die "no /etc/bash.bashrc or /etc/bashrc here, use --no-reminder"
 else
     [ -n "${HOME:-}" ] || die "HOME is not set"
-    BIN=$HOME/.local/bin LIB=$HOME/.local/share/git-to-goat RC=$HOME/.bashrc
+    PREFIX=$HOME/.local RC=$HOME/.bashrc
 fi
-TARGET=$BIN/goat
-REMINDER=$LIB/reminder.sh
+BIN=$PREFIX/bin SHARE=$PREFIX/share/git-to-goat
+FILES=(bin/goat share/git-to-goat/goat.conf share/git-to-goat/reminder.sh)
 BACKUP=$RC.before-goat
-printf -v quoted '%q' "$REMINDER"
+printf -v quoted '%q' "$SHARE/reminder.sh"
 RC_LINE="if [ -r $quoted ]; then . $quoted; fi $MARK"
-rc_has_line() { [ -f "$RC" ] && grep -qxF "$RC_LINE" "$RC"; }
 
 # The bashrc is written in place, so a symlink (dotfiles) and its permissions stay as they are.
-reminder_off() {
+has_line() { [ -f "$RC" ] && grep -qxF "$RC_LINE" "$RC"; }
+remove_line() {
     local rest
-    if rc_has_line; then
-        rest=$(grep -vxF "$RC_LINE" "$RC"; echo x)
-        printf '%s' "${rest%x}" > "$RC" || die "cannot write $RC"
-        if cmp -s "$RC" "$BACKUP"; then rm -f "$BACKUP"; fi
-    fi
-    if ours "$REMINDER"; then rm -f "$REMINDER"; rmdir "$LIB" 2>/dev/null; fi
-    return 0
+    has_line || return 0
+    rest=$(grep -vxF "$RC_LINE" "$RC"; echo x)
+    printf '%s' "${rest%x}" > "$RC" || die "cannot write $RC"
+    if cmp -s "$RC" "$BACKUP"; then rm -f "${BACKUP:?}"; fi
 }
-
-reminder_on() {
-    mkdir -p "$LIB" && install -m 644 "$SRC/lib/reminder.sh" "$REMINDER" || die "cannot write $REMINDER"
-    rc_has_line && return
+add_line() {
+    has_line && return
     if [ -f "$RC" ]; then
         cp -p "$RC" "$BACKUP" || die "no backup, $RC not changed"
         [ -z "$(tail -c1 "$RC")" ] || echo >> "$RC"
@@ -61,24 +56,31 @@ reminder_on() {
     echo "$RC_LINE" >> "$RC" || die "cannot write $RC"
 }
 
+for file in "${FILES[@]}"; do
+    path=$PREFIX/$file
+    [ ! -e "$path" ] && [ ! -L "$path" ] || ours "$path" || die "$path exists and is not ours"
+done
+
 if (( uninstall )); then
-    reminder_off
-    if ours "$TARGET"; then rm -f "$TARGET"; echo "The goat has left. git is git again in new terminals."
-    elif [ -e "$TARGET" ]; then die "$TARGET is not ours, left alone"
-    else echo "No goat here."; fi
+    remove_line
+    for file in "${FILES[@]}"; do rm -f "${PREFIX:?}/${file:?}"; done
+    rmdir "$SHARE" 2>/dev/null
+    echo "The goat has left. git is git again in new terminals."
     echo "Your ranks are still in ~/.goat. Delete that folder to forget them."
     exit 0
 fi
 
-[ ! -e "$TARGET" ] && [ ! -L "$TARGET" ] || ours "$TARGET" || die "$TARGET exists and is not ours"
-[ ! -e "$REMINDER" ] || ours "$REMINDER" || die "$REMINDER exists and is not ours"
 while read -r other; do
-    [ "$other" -ef "$TARGET" ] || ours "$other" || die "another goat command already lives here: $other"
+    ours "$other" || die "another goat command already lives here: $other"
 done < <(type -aP goat)
 
-mkdir -p "$BIN" && install -m 755 "$SRC/bin/goat" "$TARGET" || die "cannot write $TARGET"
-if (( reminder )); then reminder_on; else reminder_off; fi
-echo "🐐 Installed $TARGET"
+mkdir -p "$BIN" "$SHARE" || die "cannot create $BIN and $SHARE"
+for file in "${FILES[@]}"; do
+    mode=644; [ "$file" != bin/goat ] || mode=755
+    install -m "$mode" "$SRC/$file" "$PREFIX/$file" || die "cannot write $PREFIX/$file"
+done
+if (( reminder )); then add_line; else remove_line; fi
+echo "🐐 Installed $BIN/goat"
 case ":$PATH:" in
     *":$BIN:"*) ;;
     *) echo "   $BIN is not in your PATH yet. Add this to $RC:"; echo "   export PATH=\"$BIN:\$PATH\"" ;;

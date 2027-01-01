@@ -32,7 +32,7 @@ So our team made a New Year's resolution: in 2027, we goat. Old habits are stron
 
 ## Install
 
-You need Linux, git and bash 4.2 or newer.
+You need Linux, git and bash 4.3 or newer.
 
 ```bash
 git clone https://github.com/eyaln0/git-to-goat.git
@@ -92,12 +92,48 @@ Every further 5,000 commands add a ⭐.
 
 </details>
 
+## Make your own goat
+
+All the lines live in one text file. Copy [goat.conf](share/git-to-goat/goat.conf) to `~/.goat/goat.conf` and change what you like:
+
+```text
+[ranks]
+# number of goat commands | name | message
+1    | Intern Goat | Your badge is edible.
+1000 | Chief Goat  | The mountain is yours.
+
+[moods]
+# up to this many typed git commands a day | what the goat says
+5    | Arr! It be `@CMD` now.
+5    | Walk the plank, or type goat.
+max  | @N times? To the sharks!
+
+[jokes]
+# typed git command | joke, shown instead of the mood about 1 time in 3
+push --force | Brave. Very brave.
+
+[replies]
+# goat command | the line above its result
+commit       | Chewed, swallowed, saved
+default      | Meeeh
+```
+
+- **Keep only the sections you change.** The others stay built-in.
+- **Repeat a number or a command** to give it more lines. The goat picks one at random.
+- **`@CMD` and `@N`** become the command and today's count, in moods and jokes.
+- **A change works from the next command.** Lines with a mistake are skipped.
+- **The highest rank gives a ⭐** each time you type that many commands again, if it is 100 or more.
+
+For the whole team, put the file in `/etc/git-to-goat/goat.conf`. A section in your own file wins over the team's.
+
+Made a good one? Send a pull request with your theme. Pirate goats are welcome.
+
 ## Is it safe?
 
 - **Your git is not changed.** goat only calls it.
 - **Scripts, cron jobs, pipes and editors** get plain git with no goat lines.
 - **Exit codes and options** pass through unchanged.
-- **Nothing is sent anywhere.** Two small counters live in `~/.goat`.
+- **Nothing is sent anywhere.** Two small counters live in `~/.goat`, and your `goat.conf` is only read as text, never run.
 - **Root** sees no reminder and collects no ranks. Root has enough problems.
 
 The installer adds one line to your `~/.bashrc` (or the system bashrc with `--system`), keeps a copy of the file next to it, and removes the line again on uninstall.
