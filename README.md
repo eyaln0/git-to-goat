@@ -15,6 +15,21 @@ nothing to commit, working tree clean
 
 `goat` runs the real git with exactly the same options. If you type `git` out of habit, it still works, but the goat has something to say about it.
 
+## Why goat?
+
+**Because 2027 is the Year of the Goat.** In the Chinese zodiac it starts on February 6, 2027. Some people translate it as the Year of the Sheep. We don't talk to those people.
+
+It was also time for a better name:
+
+- In British slang, a **git** is an annoying, foolish person.
+- A **GOAT** is the Greatest Of All Time.
+
+You type this word about 20 times a day. Which one would you rather call for help?
+
+And goats are natural developers. They climb trees, jump between branches, eat everything in the repo and never admit they are stuck.
+
+So our team made a New Year's resolution: in 2027, we goat. Old habits are strong, so the goat reminds us. Politely, at first.
+
 ## Install
 
 You need Linux, git and bash 4.2 or newer.
